@@ -14,7 +14,8 @@ código (sin derechos de terceros) y comprobación final para YouTube, Shorts, R
 
 ## Instalación
 
-1. Copia la carpeta `editar-video/` en `~/.claude/skills/` (global) o en `.claude/skills/` de tu proyecto.
+1. Descarga el repositorio (`git clone https://github.com/josemacanbe/editar-video` o el botón **Code → Download ZIP**)
+   y copia la carpeta `editar-video/` en `~/.claude/skills/` (global) o en `.claude/skills/` de tu proyecto.
 2. Dependencias:
    - FFmpeg en el PATH.
    - Python 3.10+ con `pip install numpy pillow opencv-python-headless` y uno de estos: `pip install whisperx` (mejor, con GPU) o

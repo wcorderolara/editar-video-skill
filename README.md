@@ -23,6 +23,19 @@ código (sin derechos de terceros) y comprobación final para YouTube, Shorts, R
    - Node.js 22+ y las skills de HyperFrames: `npx hyperframes skills update`.
 3. En Windows, define `PYTHONUTF8=1` (en `.claude/settings.local.json`, sección `env`).
 
+## Novedades de la 2.0
+
+Aprendizajes de una producción real (un vídeo de 40 minutos por secciones y sus reels promocionales). Detalle en
+[editar-video/CHANGELOG.md](editar-video/CHANGELOG.md).
+
+- **Piezas derivadas:** reels, Shorts y teasers de un vídeo ya aprobado, con layout vertical, CTA final y sin
+  revelar el clímax (`guias/piezas-derivadas.md`).
+- **Vídeos largos por secciones:** borrador, aprobación y máster por sección, ensamble sin recodificar, sonoridad
+  igualada y capítulos de YouTube (`guias/entrega.md`).
+- **`masterizar.py`:** normaliza a −14 LUFS y verifica el máster. Puede comprobar transcribiendo que una palabra no se
+  oye.
+- **fps de la cámara:** la entrega respeta los fps de la cámara (30 o 60), en vez de forzar siempre 60.
+
 ## Tus design systems
 
 La skill no trae ninguna marca. Pon las tuyas en `editar-video/disenos/`, una por subcarpeta (lo que exportes de

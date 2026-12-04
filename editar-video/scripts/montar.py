@@ -138,7 +138,7 @@ def main() -> None:
     ap.add_argument("--apretar", type=float, default=0.0,
                     help="acorta los silencios internos de cada tramo a este máximo (0,3 = dinámico; 0 = no tocar)")
     ap.add_argument("--borrador", action="store_true", help="720p ultrarrápido, solo para revisar cortes")
-    ap.add_argument("--fps", default="60", help="60 siempre: la cámara manda aunque la pantalla venga a 30")
+    ap.add_argument("--fps", default="60", help="los fps de la cámara (60 por defecto; 30 si la cámara grabó a 30). La cámara manda aunque la pantalla venga a otra cadencia")
     a = ap.parse_args()
     p = a.proyecto.resolve()
     edit = p / "edit"

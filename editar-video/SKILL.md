@@ -1,9 +1,11 @@
 ---
 name: editar-video
-description: Edita vídeos de YouTube, Shorts, Reels o clases a partir de los brutos, de principio a fin. Crea la carpeta del proyecto, carga tu design system como referencia de marca, transcribe en local con Whisper, entiende las órdenes que das hablando mientras grabas («esto lo cortas», «esta frase ponla antes»), elige las mejores tomas, anima con HyperFrames (con editor en localhost), genera música y efectos por código y exporta comprobado para la plataforma. Úsala para «edita este vídeo», «monta el bruto», «hazme el hook», «saca un Short», «quita los repetimos» o cualquier edición de vídeo hablado.
+description: Edita vídeos de YouTube, Shorts, Reels o clases a partir de los brutos, de principio a fin. Crea la carpeta del proyecto, carga tu design system como referencia de marca, transcribe en local con Whisper, entiende las órdenes que das hablando mientras grabas («esto lo cortas», «esta frase ponla antes»), elige las mejores tomas, anima con HyperFrames (con editor en localhost), genera música y efectos por código y exporta comprobado para la plataforma. Úsala para «edita este vídeo», «monta el bruto», «hazme el hook», «saca un Short», «quita los repetimos» o cualquier edición de vídeo hablado. También monta vídeos largos por secciones con ensamble final y saca reels, Shorts y teasers promocionales de un vídeo ya aprobado («hazme reels para promocionarlo»).
 ---
 
 # editar-video
+
+**Versión 2.0** (2026-12-04). Cambios en `CHANGELOG.md`.
 
 Una skill de herramientas, no de gustos. Junta lo que mejor funcionó en una prueba real de cinco skills de edición
 (video-use, HyperFrames, Herk Edit Kit, OpenMotion y ffmpeg-skill, ver `CREDITOS.md`): el corte de video-use, la
@@ -37,6 +39,22 @@ archivo (`<skill>`). Cada script tiene su `--help`.
     pide, si lo trae el vídeo de referencia o si es orgánico para lo que se dice.
 12. **Lo que se deja ver, se deja leer.** Texto medido con su fuente (nada se sale de su caja), cajas ajustadas a su
     contenido con márgenes iguales, y pastillas y sellos al menos 1,3 s en pantalla.
+13. **Un asset a la vez, y lo aprobado no se pisa.**
+    - Cada pieza (sección, reel) pasa por borrador vNN, aprobación del usuario y máster `final-v01`.
+    - Un cambio posterior es una versión nueva.
+    - En los documentos se distingue APROBADO, PENDIENTE, PROPUESTA y VERIFICADO EN DISCO, y una propuesta nunca se
+      cuenta como hecho.
+14. **Solo datos verificados y ningún juicio inventado.**
+    - Las cifras en pantalla salen de su fuente.
+    - Los textos nuevos que no dice la voz son PROPUESTA hasta que el usuario los aprueba.
+    - La calidad de lo que se compara la juzga el creador, nunca la skill.
+15. **No se quema el clímax.** Las piezas promocionales no revelan el resultado del vídeo, ni de forma directa ni por
+    descarte. Se corta en el silencio medido antes de la palabra y se comprueba transcribiendo el render.
+16. **Privacidad en pantalla.** De las capturas se recortan la barra del navegador (foto de perfil), la barra de
+    estado del editor (el autor de git blame), las notificaciones y los correos.
+17. **No se borra sin permiso.**
+    - Los borradores se quedan hasta que el usuario diga, y entonces van a la Papelera (`trash`), no a `rm`.
+    - Los assets se enlazan con `ln`; un archivo enlazado y compartido (como un `CREDITS.md`) no se edita.
 
 ## Dependencias (se comprueban al empezar, no se reinstalan cada vez)
 
@@ -59,9 +77,11 @@ lee al empezar cada sesión y se le añade lo decidido al acabar). Probe con ffp
 HDR (si es HLG o PQ, el corte lo pasa a SDR), rotación y audio. Si hay cámara y pantalla grabadas a la vez, se
 sincronizan por audio con `vendor/ffmpeg-skill/scripts/sync.py` (con corrección de deriva).
 
-**Entrega fija: 60 fps siempre.** Lo que manda es la cara, y la cámara graba a 60 aunque la pantalla venga a 30.
-Nunca se baja el montaje a los fps de la pantalla ni del primer bruto: `montar.py` monta a 60 y el render va con
-`--fps 60`. La resolución depende del destino: YouTube en 4K (3840x2160), Instagram, Shorts y TikTok en 1080x1920.
+**Entrega a los fps de la cámara.** Lo que manda es la cara: si la cámara graba a 60, se entrega a 60 aunque la
+pantalla venga a 30, y si graba a 30, se entrega a 30 (subir a 60 solo duplica fotogramas). Nunca se baja el montaje
+a los fps de la pantalla ni del primer bruto: `montar.py --fps <cámara>` y el render va con
+`--fps <cámara>`. La resolución depende del destino: YouTube en 4K (3840x2160), Instagram, Shorts y TikTok en 1080x1920.
+Si todo el material es 1080p y el usuario no pide 4K, se puede entregar a 1080 (`exportar.py --sin-escalar`): se pregunta.
 Solo el borrador de revisión puede ir a 30 para ahorrar tiempo.
 
 ### 2. Marca y referencias
@@ -89,6 +109,17 @@ python <skill>/scripts/transcribir.py <proyecto>
 
 Caché en `edit/transcripts/<bruto>.json`. Si Whisper escribe mal un nombre propio («CloudEcode»), no se corrige la
 transcripción: se añade a `edit/correcciones.json` ({"CloudEcode": "Claude Code"}) y se corrige solo en pantalla.
+
+**Los tiempos de Whisper no sirven para cortar.**
+- Marcan los bordes con 0,1 a 0,4 s de error, y dos pasadas sobre el mismo audio no coinciden.
+- Los SRT exportados fallan en los bordes.
+- La palabra se ubica con la transcripción, pero el corte va al silencio medido por RMS en ventanas de 40 ms.
+
+**Errores típicos de Whisper:**
+- inventa «Gracias» en las respiraciones;
+- cambia la concordancia («la gente» por «el agente»): si hay duda, se le pregunta al creador.
+
+Detalle en `guias/entrega.md`.
 
 ### 4. Órdenes habladas
 
@@ -187,8 +218,22 @@ se repite `escenas.py` y se revisa con `snapshot` o en el estudio, que se actual
 en movimiento con sonido, borrador: `npx hyperframes render . -o renders/borrador.mp4 --quality draft --fps 30`.
 El render final, una sola vez cuando todo está aprobado.
 6. Comprueba `npx hyperframes lint` y `node <skill>/vendor/herk-edit-kit/validate-beat-sync.mjs .`.
-7. Render: `npx hyperframes render . -o renders/graficos.mp4 --fps 60 --quality delivery`. Sin `--fps`, HyperFrames
-   renderiza a 30.
+7. Render: `npx hyperframes render . -o renders/graficos.mp4 --fps <cámara> --quality delivery`. Sin `--fps`,
+   HyperFrames renderiza a 30.
+
+Trucos de HyperFrames comprobados en producción:
+
+- **Subcomposiciones con tiempos absolutos.** Si el host va con `data-start="0"` y dura lo mismo que la raíz, cada
+  subcomposición usa los tiempos del vídeo, así que las anclas de la transcripción se copian sin restar nada.
+- **Subtítulos en grupos `[id, entra, sale]`.** Cada grupo termina con un `tl.set(id, {visibility: "hidden"})` para
+  que dos grupos nunca se vean a la vez.
+- **Gris u otro grado de color solo en un momento** (un eco, un recuerdo): `data-color-grading` en el `<video>`,
+  arrancando con `style="--hf-color-grading-intensity: 0"`, y se anima esa variable a 1 y de vuelta a 0.
+- **Lo que se tapa a propósito se marca, no se ignora.** Un sello sobre un titular lleva `data-layout-allow-overlap`
+  y la cámara ampliada, `data-layout-allow-overflow`.
+- **El aviso `drawElement self-verify failed` durante el render es normal:** el render se repite en modo captura y
+  termina bien. Se comprueba la duración.
+- **El aviso de uso** (`hyperframes events`) es telemetría y no se envía sin el visto bueno del usuario.
 
 Para muchas animaciones independientes, un subagente por animación en paralelo, cada uno con un encargo completo
 (archivo de salida, duración, ancla, tokens de marca, qué no hacer).
@@ -216,9 +261,20 @@ python <skill>/scripts/exportar.py <proyecto> <proyecto>/graficos/renders/grafic
 ```
 
 Deja `salida/<pieza>-vNN.mp4` y el informe de `check.py`. Si el render viene a 1080 con la proporción del destino,
-lo sube a la resolución de entrega, y marca REVISAR si el vídeo no va a 60 fps o no mide lo que toca. Antes de enseñarlo: fotogramas del primer y último segundo,
+lo sube a la resolución de entrega (`--sin-escalar` para dejarlo nativo) y marca REVISAR si el vídeo no va a los fps
+de la cámara (`--fps`) o no mide lo que toca. Antes de enseñarlo: fotogramas del primer y último segundo,
 de cada corte y de cada gráfico, y sonoridad por tramo (`vendor/ffmpeg-skill/scripts/loudness.py`). Si es para
 publicar, un subagente crítico con el vídeo y la EDL que busque fallos, no que elogie.
+
+Para una pieza ya renderizada con su audio (un reel, una sección suelta), `masterizar.py` hace la normalización y
+las comprobaciones de una vez. Con `--prohibidas` transcribe el render y avisa si se oye algo que no debe oírse:
+
+```
+python <skill>/scripts/masterizar.py <render.mp4> <final.mp4> [--prohibidas "nombre"] [--desde 20]
+```
+
+Normaliza en dos pasadas a −14 LUFS y −1,5 dBTP, en AAC 320k con faststart, y comprueba la decodificación y el
+átomo `moov`.
 
 ### 10. Dudas y cierre
 
@@ -234,6 +290,34 @@ tramo de la EDL cuando lo hayas hecho al montar) para que el usuario decida. Cam
 Añade a `proyecto.md` la sesión: estrategia, decisiones (con las órdenes habladas aplicadas), lo verificado y lo
 pendiente. Una corrección posterior se aplica solo al tramo pedido.
 
+### 11. Vídeo largo por secciones y ensamble
+
+Cuando el material llega cortado por secciones (hook, intro, rondas, cierre), se trabaja con:
+
+- un proyecto de HyperFrames y un storyboard por sección;
+- un borrador por sección, la aprobación del usuario y su máster `final-v01`;
+- un ensamble que concatena los másteres sin recodificar e iguala la sonoridad por sección a −14 LUFS;
+- capítulos de YouTube sacados de la línea de tiempo real.
+
+Todo el flujo está en `guias/entrega.md`.
+
+### 12. Piezas derivadas (reels, Shorts, teasers)
+
+Con el vídeo largo aprobado, se proponen unas 5 piezas verticales sacadas de la transcripción y se hacen de una en
+una. Cada pieza:
+
+- reutiliza los brutos y assets aprobados, enlazados;
+- usa el layout vertical probado: gráficos arriba, banda de subtítulos y cámara abajo;
+- tiene el gancho en pantalla desde el fotograma 0;
+- cierra con una tarjeta común con el CTA «LINK EN PRIMER COMENTARIO ↓»;
+- no revela el clímax.
+
+Si el vídeo largo va sin subtítulos, igual se pregunta si las piezas los llevan. Formato, zonas seguras de Reels y
+Shorts, textos y entrega: `guias/piezas-derivadas.md`.
+
+Al terminar, si el usuario lo pide: el texto para cada red (YouTube con capítulos y créditos de música y efectos,
+Facebook, Instagram), sin revelar el clímax.
+
 ## Caja de herramientas (ffmpeg-skill)
 
 `vendor/ffmpeg-skill/scripts/` trae 42 herramientas de FFmpeg con `--help`: `probe`, `check` (plataformas),
@@ -245,4 +329,4 @@ proceso, por ejemplo sacar un Short vertical de un tramo ya montado.
 
 - Horizontal 16:9 para YouTube; vertical 9:16 para Shorts, Reels y TikTok (con `crop.py` o `fit.py` y la cara
   reencuadrada, más gráficos rehechos para vertical, nunca escalados).
-- Se respeta la cadencia del bruto (si se graba a 60, se entrega a 60) salvo que se pida otra.
+- Se respeta la cadencia de la cámara (si graba a 60, se entrega a 60; si graba a 30, a 30) salvo que se pida otra.

@@ -1,11 +1,13 @@
 """Junta el vídeo de los gráficos (render de HyperFrames, mudo) con audio/mezcla.wav, guarda la versión en salida/ y la
 comprueba con check.py de ffmpeg-skill para la plataforma indicada.
 
-Entrega fija: 60 fps siempre. YouTube en 4K (3840x2160); Instagram, Shorts y TikTok en 1080x1920. Si el render viene a
-1080 con la misma proporción, se sube a la resolución de entrega (lanczos). Si no cumple, sale REVISAR.
+Entrega a los fps de la cámara (60 por defecto; --fps 30 si la cámara grabó a 30: nunca se inventan fotogramas).
+YouTube en 4K (3840x2160); Instagram, Shorts y TikTok en 1080x1920. Si el render viene a 1080 con la misma proporción,
+se sube a la resolución de entrega (lanczos), salvo --sin-escalar (entrega a la resolución nativa del material).
+Si no cumple, sale REVISAR.
 
 Uso:
-    python exportar.py <proyecto> <render.mp4> [--plataforma youtube] [--nombre hook]
+    python exportar.py <proyecto> <render.mp4> [--plataforma youtube] [--nombre hook] [--fps 60] [--sin-escalar]
 Escribe salida/<nombre>-vNN.mp4 (la siguiente versión libre) y salida/<nombre>-vNN.check.txt.
 """
 from __future__ import annotations
@@ -34,6 +36,8 @@ def main() -> None:
     ap.add_argument("render", type=Path)
     ap.add_argument("--plataforma", default="youtube")
     ap.add_argument("--nombre", default="video")
+    ap.add_argument("--fps", type=float, default=60.0, help="los de la cámara (60 o 30)")
+    ap.add_argument("--sin-escalar", action="store_true", help="no subir a la resolución de entrega")
     a = ap.parse_args()
     p = a.proyecto.resolve()
     mezcla = p / "audio" / "mezcla.wav"
@@ -45,7 +49,7 @@ def main() -> None:
     dst = sal / f"{a.nombre}-v{max(usadas, default=0) + 1:02d}.mp4"
     ow, oh = medir(a.render.resolve())[:2]
     meta = ENTREGA.get(a.plataforma)
-    if meta and (ow, oh) != meta and ow * meta[1] == oh * meta[0]:
+    if meta and not a.sin_escalar and (ow, oh) != meta and ow * meta[1] == oh * meta[0]:
         # la composición se dibuja a 1080 y se sube a la resolución de entrega (misma proporción)
         video = ["-vf", f"scale={meta[0]}:{meta[1]}:flags=lanczos", "-c:v", "libx264", "-preset", "slow",
                  "-crf", "16", "-pix_fmt", "yuv420p"]
@@ -60,9 +64,9 @@ def main() -> None:
     print(r.stdout)
     w, h, fps = medir(dst)
     avisos = []
-    if abs(fps - 60) > 0.1:
-        avisos.append(f"va a {fps:.2f} fps y la entrega es siempre a 60 (montar.py --fps 60 y render --fps 60)")
-    if a.plataforma in ENTREGA and (w, h) != ENTREGA[a.plataforma]:
+    if abs(fps - a.fps) > 0.1:
+        avisos.append(f"va a {fps:.2f} fps y la cámara va a {a.fps:g} (montar.py --fps {a.fps:g} y render --fps {a.fps:g})")
+    if a.plataforma in ENTREGA and not a.sin_escalar and (w, h) != ENTREGA[a.plataforma]:
         avisos.append(f"mide {w}x{h} y para {a.plataforma} se entrega a {ENTREGA[a.plataforma][0]}x{ENTREGA[a.plataforma][1]}")
     for av in avisos:
         print("ENTREGA:", av)

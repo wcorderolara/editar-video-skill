@@ -19,3 +19,8 @@ contadores, sellos, subtítulos en caja) y las convierte en escenas ancladas a l
 
 Lo propio de esta skill (órdenes habladas, importación de marca, estructura de proyecto, apretado de pausas, ajuste de
 palabras largas de Whisper, montaje exacto al fotograma con bordes en silencio, kit de escenas con zona de la cabeza y texto medido, informe de dudas, transcripción local, mezcla y exportación) es de José Manuel Cañadas (@josemacanbe), MIT.
+
+
+## Versión 2.0
+
+Las mejoras de la versión 2.0 (`guias/entrega.md`, `guias/piezas-derivadas.md`, `scripts/masterizar.py`, y los ajustes de fps y las reglas 13 a 17 en `SKILL.md`) salen de la edición real de un vídeo comparativo de más de 40 minutos y de sus cinco reels promocionales (diciembre de 2026). Se publican con la misma licencia MIT.
